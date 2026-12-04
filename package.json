@@ -1,0 +1,21 @@
+{
+  "name": "atelier-formule",
+  "version": "1.0.0",
+  "description": "Calculateur cosmétique HTML, JavaScript et Tailwind CSS",
+  "main": "index.js",
+  "scripts": {
+    "build": "tailwindcss -i src/input.css -o src/compiled.css --minify && node build.mjs",
+    "test": "node test.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  },
+  "dependencies": {
+    "alpinejs": "3.15.8"
+  }
+}

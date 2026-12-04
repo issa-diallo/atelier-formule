@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict');const {initialState,calculate,priceKg,CATALOG}=require('./src/data.js');
+let s=initialState(),c=calculate(s);assert(c.valid);assert(Math.abs(c.ingredients-1.81201372549)<.00001);s.size=200;assert(Math.abs(calculate(s).ingredients-2*c.ingredients)<1e-9);s.rows[6].pct=1;assert(!calculate(s).valid);s.rows[0].pct=49;assert(calculate(s).valid);s.rows[0].pct=-1;assert(!calculate(s).valid);
+assert.equal(priceKg({price:10,qty:1,unit:'L',density:.8,tax:'TTC'},20),12.5);assert.equal(priceKg({price:100,qty:10,unit:'kg',density:1,tax:'HT'},20),12);assert(Number.isNaN(priceKg({price:10,qty:0,unit:'g',tax:'TTC'},20)));
+s=initialState();s.pack=1;s.label=.2;s.labor=.5;s.shipping=10;s.batch=20;assert(Math.abs(calculate(s).extras-2.2)<1e-10);s.batch=0;assert(!calculate(s).valid);s=initialState();s.rows[1].offer.density=0;s.rows[1].offer.unit='L';assert(!calculate(s).valid);s=initialState();s.rows[6].offer.price=NaN;assert(calculate(s).valid); // unused fragrance excluded
+for(const cat of CATALOG)for(const o of cat.offers)assert(Number.isFinite(priceKg(o,20)));console.log('Calculations verified: units, VAT, recipes, packaging, batch and invalid inputs.');
+const {COMPETITORS,compareComposition,ingredientIdentity}=require('./src/competitors.js');
+const byId=id=>COMPETITORS.find(p=>p.id===id);
+s=initialState();let comparison=compareComposition(s.rows,byId('loly'));
+assert.deepEqual(comparison.common.map(r=>r.id),['karite','coco','avocat']);
+assert(comparison.extra.includes('PARFUM (FRAGRANCE)'));
+s.rows[6].pct=1;s.rows[0].pct=49;comparison=compareComposition(s.rows,byId('loly'));
+assert(comparison.common.some(r=>r.id==='parfum'));assert(!comparison.extra.includes('PARFUM (FRAGRANCE)'));
+assert.equal(ingredientIdentity('CETEARYL OLIVATE'),null);assert.equal(ingredientIdentity('SORBITAN OLIVATE'),null);
+assert.equal(ingredientIdentity('ORYZA SATIVA (RICE) BRAN OIL'),'riz');
+assert.equal(ingredientIdentity('FRAGRANCE (ESSENTIAL OIL BLEND)'),'parfum');
+assert.equal(compareComposition(s.rows,byId('fenty')).matches.find(r=>r.id==='olive').present,false);
+assert.equal(compareComposition(s.rows,byId('loccitane')).matches.find(r=>r.id==='karite').known,25);
+assert.equal(compareComposition(s.rows,byId('loly')).matches.find(r=>r.id==='karite').known,null);
+assert.equal(compareComposition(s.rows,byId('karethic')).entries.length,1);
+assert.equal(compareComposition(s.rows,byId('shea')).matches.find(r=>r.id==='olive').present,true);
+s.rows[0].pct=0;assert(!compareComposition(s.rows,byId('loly')).common.some(r=>r.id==='karite'));
+s.rows[1].pct=NaN;assert(!compareComposition(s.rows,byId('shea')).common.some(r=>r.id==='olive'));
+assert.equal(new Set(COMPETITORS.map(p=>p.id)).size,6);
+console.log('Comparisons verified: exact ingredient matching, variants, zero/invalid inputs and unpublished percentages.');
